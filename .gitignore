@@ -1,0 +1,16 @@
+venv/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# data - never commit face photos or the database
+database/*.db
+ai/*.db
+*.db
+uploads/
+results/embedding_cache.pkl
+*.jpg
+*.jpeg
+*.png
+!results/*.png

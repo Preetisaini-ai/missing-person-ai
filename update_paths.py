@@ -1,25 +1,27 @@
-import sqlite3
+"""
+Fix image paths stored in the database after moving the dataset folder.
 
-OLD_PATH = r"D:\dwonload\project\lfw_funneled"
+    python update_paths.py "D:\\old\\lfw_funneled" "E:\\datasets\\lfw_funneled"
+"""
 
-NEW_PATH = r"D:\dwonload\project\lfw_missing_person_dataset"
+import argparse
 
-conn = sqlite3.connect("database/missing_persons.db")
-cursor = conn.cursor()
+from core.database import connect
 
-cursor.execute("""
-UPDATE persons
-SET image_path = REPLACE(
-    image_path,
-    ?,
-    ?
-)
-""", (OLD_PATH, NEW_PATH))
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__,
+                                     formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("old_prefix")
+    parser.add_argument("new_prefix")
+    parser.add_argument("--dry-run", action="store_true", help="only count affected rows")
+    args = parser.parse_args()
 
-conn.commit()
-
-print("Rows updated:", conn.total_changes)
-
-conn.close()
-
-print("Image paths updated successfully!")
+    with connect() as conn:
+        n = conn.execute("SELECT COUNT(*) FROM persons WHERE image_path LIKE ?",
+                         (args.old_prefix + "%",)).fetchone()[0]
+        print(f"Rows with old prefix: {n}")
+        if n and not args.dry_run:
+            conn.execute("UPDATE persons SET image_path = ? || substr(image_path, ?) "
+                         "WHERE image_path LIKE ?",
+                         (args.new_prefix, len(args.old_prefix) + 1, args.old_prefix + "%"))
+            print("Paths updated.")
